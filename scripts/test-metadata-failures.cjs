@@ -125,3 +125,25 @@ test('ZIP is not downloaded when no output can be verified', async () => {
   assert.match(a.node('batchError').textContent, /検証/);
 });
 
+
+test('shareable summary does not carry a successful copy result into a pending or failed retry', async () => {
+  const a = app();
+  await a.addFiles([file(png, 'private-original.png'), file(broken, 'private-broken.jpg', 'image/jpeg')]);
+  await a.doClean('lossless');
+  async function countSummary() {
+    a.node('sharePhotoSummary').click();
+    const data = await a.downloads.at(-1).blob.text();
+    assert.doesNotMatch(data, /private-original|private-broken/);
+    return JSON.parse(data).latestIndividualCopies;
+  }
+  assert.equal((await countSummary()).noSupportedFindings, 1);
+  let enter, fail;
+  const entered = new Promise(resolve => { enter = resolve; });
+  a.state.ExifReader = { load() { return new Promise((_, reject) => { fail = reject; enter(); }); } };
+  const retry = a.doClean('lossless');
+  await entered;
+  assert.deepEqual(await countSummary(), { notVerified:1, noSupportedFindings:0, supportedFindingsRemain:0, originalLocationNotDetected:0 });
+  fail(new Error('Synthetic output parser failure'));
+  await retry;
+  assert.deepEqual(await countSummary(), { notVerified:1, noSupportedFindings:0, supportedFindingsRemain:0, originalLocationNotDetected:0 });
+});

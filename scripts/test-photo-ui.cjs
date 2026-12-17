@@ -20,7 +20,7 @@ function app() {
   const context=vm.createContext({document,navigator:{language:'en'},console,TextDecoder,TextEncoder,Uint8Array,ArrayBuffer,DataView,setTimeout(){},clearTimeout(){},atob,btoa});
   html = html.replace('/*__AI_METADATA_SOURCE__*/', () => fs.readFileSync(path.join(root, 'src/ai-metadata.js'), 'utf8'));
   const script=[...html.matchAll(/<script>\s*([\s\S]*?)<\/script>/g)].at(-1)[1];
-  vm.runInContext(script.replace(/\}\)\(\);\s*$/, 'globalThis.api={dict,renderExposure,renderAiRecords,icons};})();'),context);
+  vm.runInContext(script.replace(/\}\)\(\);\s*$/, 'globalThis.api={dict,renderExposure,renderAiRecords,icons,shareableSummary:typeof shareableSummary==="function"?shareableSummary:null,summaryCopyStatus:typeof summaryCopyStatus==="function"?summaryCopyStatus:null,visiblePhotoIndexes:typeof visiblePhotoIndexes==="function"?visiblePhotoIndexes:null,state};})();'),context);
   return {node,menus,api:context.api,get focused(){return focused;},dispatch(type,event){for(const fn of events[type]||[])fn(event);}};
 }
 test('one app heading and a concise bilingual introduction',()=>{const a=app();assert.doesNotMatch(html, /data-i18n="introTitle"|id="versionBadge"/);for(const lang of ['ja','en'])assert.ok(a.api.dict[lang].introText);});
@@ -106,5 +106,31 @@ test('Help starts short and retains all limitations in three expandable sections
   const d=a.api.dict[language];
   for(const key of ['helpMoreTitle','helpAiTitle','helpCleanLossless','helpCleanDeep','helpClean','helpPrivacy','aiHelp','aiCleanWarning'])assert.ok(d[key],language+': '+key);
   assert.ok(d.introText.length<55);
+ }
+});
+
+const sharePhoto=(score,gps,clean)=>({risk:{score,found:{gps}},metadata:[{value:'SYNTHETIC_PRIVATE_FIELD'}],file:{name:'/private/SYNTHETIC_PRIVATE_NAME.jpg',lastModified:1234567890},hash:'SYNTHETIC_HASH',aiMetadata:{records:[{label:'SYNTHETIC_AUTHOR'}]},clean});
+test('shareable JSON serializes fixed enums/counts only, never photo-identifying details',()=>{
+ const {api}=app(),photos=[sharePhoto(65,'1.25, 2.5',{verified:true,summaryStatus:'noSupportedFindings',locationDetected:false}),sharePhoto(14,null,{verified:true,summaryStatus:'supportedFindingsRemain'}),sharePhoto(3,null,{verified:false,summaryStatus:'noSupportedFindings'}),sharePhoto(0,null,{verified:true,summaryStatus:'UNSUPPORTED_FUTURE_VALUE'})];
+ assert.equal(typeof api.shareableSummary,"function");
+ const summary=JSON.parse(JSON.stringify(api.shareableSummary(photos)));
+ assert.deepEqual(summary,{report:'photo-inspection-summary',schemaVersion:1,originals:{inspected:4,needsReview:2,locationDetected:1},latestIndividualCopies:{notVerified:2,noSupportedFindings:1,supportedFindingsRemain:1,originalLocationNotDetected:1}});
+});
+test('only a supported, completed output inspection counts as a checked copy',()=>{
+ const {api}=app(),risk={found:{}},parsed={risk,metadata:[],aiMetadata:{clean:true,status:'none'}};
+ assert.equal(typeof api.summaryCopyStatus,"function");
+ assert.equal(api.summaryCopyStatus(parsed),'noSupportedFindings');
+ assert.equal(api.summaryCopyStatus({...parsed,risk:{found:{identity:'SYNTHETIC'}}}),'supportedFindingsRemain');
+ assert.equal(api.summaryCopyStatus({...parsed,metadata:[{group:'exif',key:'Artist',value:'SYNTHETIC'}]}),'supportedFindingsRemain');
+ for(const bad of [null,{...parsed,aiMetadata:{clean:false,status:'none'}},{...parsed,aiMetadata:{clean:true,status:'unknown'}},{...parsed,aiMetadata:{clean:true,status:'error'}},{...parsed,metadata:null}]) assert.equal(api.summaryCopyStatus(bad),'notVerified');
+});
+test('display filters do not change the selected index, items, or full shareable summary',()=>{
+ const {api}=app();api.state.items=[sharePhoto(0,null),sharePhoto(56,'1.25, 2.5'),sharePhoto(12,null)];
+ // Filter button repaint is verified in the browser; this exercises the same predicate.
+ assert.equal(typeof api.visiblePhotoIndexes,"function");
+ api.state.current=0;const all=api.state.items;const whole=JSON.stringify(api.shareableSummary(all));
+ for(const [filter,want] of [['gps',[1]],['review',[1,2]],['all',[0,1,2]]]){
+  api.state.photoFilter=filter;assert.deepEqual([...api.visiblePhotoIndexes()],want);
+  assert.equal(api.state.current,0);assert.equal(api.state.items,all);assert.equal(JSON.stringify(api.shareableSummary(all)),whole);
  }
 });

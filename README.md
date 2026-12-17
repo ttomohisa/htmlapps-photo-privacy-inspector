@@ -20,6 +20,12 @@ The **App information** section at the end of Help lists the version, UTC build 
 
 After the initial HTML is loaded, metadata parsing, hashing, cleaning, verification, and ZIP creation run locally on your device. Selected images and GPS coordinates are not sent by the app.
 
+## Photo filters and reports
+
+Click **Needs review** or **GPS found** to filter the photo list. **All photos** restores it. The open photo stays selected until you pick a different one. Batch ZIP and all-photo reports still cover the full loaded set; ZIP filenames are unchanged.
+
+**Shareable summary** exports counts only: the inspection findings and the latest individual saved-copy checks. Unreadable or unsupported imports and batch-ZIP checks are not included. A failed or cancelled copy check is not counted as verified. The summary includes no filenames, paths, coordinates, timestamps, hashes or raw metadata, and does not certify a photo as safe. **Detailed JSON** still includes original values and can reveal private information. Review it before sharing.
+
 ## Embedded AI and provenance records
 
 The app checks supported JPEG, PNG and WebP metadata for AI generation/editing declarations, tool names and generation settings. It also detects C2PA provenance containers, separately from AI records. This is a metadata inspection, not a visual AI detector or cryptographic signature verifier. Records can be changed; their absence does not prove a photo is real.

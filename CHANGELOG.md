@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-17
+
+- Add a count-only shareable JSON summary and keep the existing detailed exports separate.
+- Filter the photo list by GPS or review status without changing selection, report scope, ZIP scope or ZIP filenames.
+- Reduce framing around photo findings and use more precise wording for verified copies.
+
 - Simplify the photo picker and the mobile introduction; keep the alternative file picker on all screen sizes.
 - Move the version, build time (UTC), license and library details into Help. The desktop footer links to the repository.
 - Use an exclamation mark rather than a check mark for photos flagged for review.
