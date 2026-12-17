@@ -46,6 +46,9 @@ async function choose(page,items){
  await page.locator('#documentFileInput').setInputFiles(items);
  await waitForCount(page,items.length);
  assert.equal(await page.locator('#analysisError').isVisible(),false);
+ const low=await page.locator('#riskBanner').evaluate(el=>el.classList.contains('low'));
+ assert.equal(await page.locator('#riskBanner .risk-check').isVisible(),low);
+ assert.equal(await page.locator('#riskBanner .risk-alert').isVisible(),!low);
 }
 async function downloadAfter(page,trigger){
  const pending=page.waitForEvent('download',{timeout:45000});
@@ -195,6 +198,74 @@ async function selfExtractBrowser(browser){
  }catch(e){await page.screenshot({path:path.join(evidence,'failure-self-extract.png')}).catch(()=>{});throw e}
  finally{await finished(a,'self-extract')}
 }
+async function filtersAndSummary(browser,lang,viewport){
+ const a=await open(browser,'dist/index.html',lang,viewport),page=a.page;
+ const json=async(btn,menu)=>{
+  await page.locator(menu+' > summary').click();
+  const report=await downloadAfter(page,()=>page.locator(btn).click());
+  await page.locator(menu+' > summary').evaluate(el=>el.focus());
+  return {...report,json:JSON.parse(report.buffer.toString('utf8'))};
+ };
+ const batchMenu='.batch-more',photoMenu='.hero-actions .action-menu';
+ try{
+  const png='SYNTHETIC-plain.png',jpg='SYNTHETIC-private-name.jpg';
+  await choose(page,[input('no-metadata.png',png),input('control.jpg',jpg)]);
+  assert.equal(await page.locator('#gpsCount').innerText(),'1');
+  assert.equal(await page.locator('#riskyCount').innerText(),'1');
+  await page.locator('#showReviewPhotos').focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#showReviewPhotos').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#photoName').innerText(),png,'filter must not change selection');
+  assert.equal(await page.locator('#fileList .file-item').count(),1);
+  assert.equal(await page.locator('#fileList .file-name').innerText(),jpg);
+  assert.ok(await page.locator('#photoFilterNote').isVisible());
+  await page.locator('#showGpsPhotos').click();
+  assert.equal(await page.locator('#showGpsPhotos').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#showReviewPhotos').getAttribute('aria-pressed'),'false');
+  const before=await json('#shareBatchSummary',batchMenu);
+  assert.equal(before.name,'photo-inspection-summary.json');assert.deepEqual(before.json.originals,{inspected:2,needsReview:1,locationDetected:1});
+  assert.deepEqual(before.json.latestIndividualCopies,{notVerified:2,noSupportedFindings:0,supportedFindingsRemain:0,originalLocationNotDetected:0});
+  const detailed=await json('#batchReportButton',batchMenu);
+  assert.equal(detailed.json.files.length,2);assert.equal(detailed.json.files[1].file.name,jpg);
+  assert.match(detailed.buffer.toString('utf8'),/QA_SYNTHETIC_CREATOR|QA Synthetic Camera/);
+  const zip=await downloadAfter(page,()=>page.locator('#batchCleanButton').click());
+  assert.deepEqual(Object.keys(fflate.unzipSync(new Uint8Array(zip.buffer))).sort(),['SYNTHETIC-plain-clean.png','SYNTHETIC-private-name-clean.jpg']);
+  const afterZip=await json('#shareBatchSummary',batchMenu);
+  assert.deepEqual(afterZip.json,before.json,'batch ZIP must not claim an individual copy was verified');
+  await page.locator('#fileList .file-item').click();
+  assert.equal(await page.locator('#photoName').innerText(),jpg);
+  assert.equal(await page.locator('#fileList .file-item').getAttribute('aria-current'),'true');
+  await page.locator('#cleanButton').click();await page.locator('#losslessClean').click();
+  await page.locator('#verifyDialog').waitFor({state:'visible'});
+  const cleaned=await downloadAfter(page,()=>page.locator('#downloadCleanButton').click());
+  assert.ok(cleaned.name.endsWith('.jpg'));await page.locator('#verifyDialog [data-close]').click();
+  const one=await json('#sharePhotoSummary',photoMenu);
+  assert.deepEqual(one.json.originals,{inspected:1,needsReview:1,locationDetected:1});
+  assert.deepEqual(one.json.latestIndividualCopies,{notVerified:0,noSupportedFindings:1,supportedFindingsRemain:0,originalLocationNotDetected:1});
+  const all=await json('#shareBatchSummary',batchMenu);
+  assert.deepEqual(all.json.latestIndividualCopies,{notVerified:1,noSupportedFindings:1,supportedFindingsRemain:0,originalLocationNotDetected:1});
+  for(const list of [before,one,all]){
+   const s=list.buffer.toString('utf8');assert.doesNotMatch(s,/SYNTHETIC|2000:01|0\.000000|sha256|date|file|author/i);
+   assert.deepEqual(Object.keys(list.json),['report','schemaVersion','originals','latestIndividualCopies']);
+  }
+  await page.locator('#showAllPhotos').click();
+  assert.equal(await page.locator('#fileList .file-item').count(),2);
+  assert.equal(await page.locator('#photoFilterNote').isVisible(),false);
+  assert.equal(await page.locator('#photoName').innerText(),jpg);
+  await page.locator('#showGpsPhotos').click();
+  await page.locator('.hero-actions .action-menu > summary').click();
+  await page.locator('#removeButton').click();await page.locator('#confirmRemove').click();
+  assert.equal(await page.locator('#fileList .file-item').count(),0);
+  assert.equal(await page.locator('#showGpsPhotos').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#photoName').innerText(),png);
+  await page.locator('#showGpsPhotos').click();
+  assert.equal(await page.locator('#showAllPhotos').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#fileList .file-item').count(),1);
+  await noHorizontalOverflow(page,'count filters and summary');
+  console.log('PASS filters/shareable summary '+lang+' '+viewport.width+'px: redaction, selection, scope, ZIP naming, clear/recovery');
+ }catch(e){await page.screenshot({path:path.join(evidence,'failure-filters-'+lang+'.png')}).catch(()=>{});throw e}
+ finally{await finished(a,'filters and shareable summary '+lang)}
+}
 async function main(){
  const browser=await chromium.launch();
  try{
@@ -205,6 +276,8 @@ async function main(){
   await corruptedFile(browser);
   for(const [w,h] of [[320,568],[393,852]])await mobileBrowser(browser,w,h);
   await selfExtractBrowser(browser);
+  await filtersAndSummary(browser,'en-US',{width:1280,height:850});
+  await filtersAndSummary(browser,'ja-JP',{width:320,height:568});
  }finally{await browser.close()}
  console.log('PASS all actual-browser photo workflow regressions');
 }

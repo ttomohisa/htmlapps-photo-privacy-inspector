@@ -9,11 +9,10 @@ if (payload) html = require('node:zlib').gunzipSync(Buffer.from(payload[1].trim(
 test('Help alone locks document scrolling while modal', () => {
   assert.match(html, /html:has\(#helpDialog:modal\),body:has\(#helpDialog:modal\)\{overflow:hidden\}/);
 });
-test('narrow title and version stay visible without shrinking utility controls', () => {
+test('header title can wrap on narrow screens without squeezing utility controls', () => {
   const narrow = html.slice(html.indexOf('@media(max-width:430px)'));
-  assert.doesNotMatch(narrow, /\.version-badge\{display:none\}/);
-  assert.match(narrow, /\.brand-name\{[^}]*display:flex[^}]*flex-wrap:wrap[^}]*white-space:normal[^}]*overflow:visible/);
-  assert.match(narrow, /\.version-badge\{[^}]*flex:0 0 auto[^}]*margin-left:0/);
+  assert.doesNotMatch(html, /id="versionBadge"/);
+  assert.match(narrow, /\.brand-name\{[^}]*white-space:normal[^}]*overflow:visible/);
   assert.match(narrow, /\.header-actions\{flex-shrink:0\}/);
 });
 test('existing dialog allocation and offline policy remain intact', () => {

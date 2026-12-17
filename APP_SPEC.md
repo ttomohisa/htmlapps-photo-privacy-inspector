@@ -86,10 +86,18 @@ HEIC metadata can be inspected even if the browser cannot decode the pixels. On 
 - Batch ZIP must never silently perform SDR conversion; unsupported multi-image files are omitted and listed for individual handling.
 - The unique-ID chain has inset geometry that leaves stroke padding; the editing-software icon is a simple editor window.
 
-## Responsive Help and header (v1.0.4)
+## Responsive shell and Help
 
-- Opening Help locks document scrolling; dismissal restores the normal page. Existing dialog flex sizing, body scrolling and explicit Close/Escape policy remain unchanged.
-- At widths up to 430px, title/version wrap while language and Help controls remain nonshrinking.
+- Opening Help locks document scrolling; dismissal restores the normal page. Existing dialog flex sizing, body scrolling and Close and Escape remain available; tapping outside the Help dialog also dismisses it. Reopening starts at the top with its sections collapsed.
+- At widths up to 430px, the app title can wrap while language and Help controls remain nonshrinking.
 - Native short/narrow geometry, keyboard and wheel checks are required in addition to source contracts. Loaded-photo privacy inspection, cleaning and save verification remain separate gates.
 
-The 完全ローカル処理 badge uses the shared English wording “Fully local processing”. Existing build information remains at the end of Help.
+The 完全ローカル処理 badge uses the shared English wording “Fully local processing”. On mobile, the badge, drag/drop hint and desktop footer are hidden. Both file pickers remain available. App information at the end of Help shows the app version, UTC build timestamp, license text and embedded libraries. The desktop footer includes version, license and repository link.
+
+
+## Photo list filters and shareable reports
+
+- The All photos, Needs review (score ≥12), and GPS found counters are keyboard-accessible toggle buttons. They reflect the loaded set and filter only the list. The current photo is not automatically changed. The filter resets on All photos, on pressing the active filter again, or when clearing the workspace.
+- Batch ZIP and the all-photo report always use the full loaded set; keep existing ZIP filenames and detailed exports. A per-photo summary uses only the open photo.
+- The shareable report is a count-only JSON with fixed schema version, static report ID, aggregates for loaded originals, and latest individual copy inspections. Do not include raw input metadata, paths, names, timestamps, hashes, identifiers, dates, raw scores or the detailed report object. Unreadable inputs and batch results are not represented as verified copies.
+- Only a successful reinspection of an individual copy contributes a verified outcome. An unsuccessful new attempt does not retain a previous successful shareable result. Count an originally detected location as not found in the verified copy only when the reinspection found no supported sensitive metadata. This is not a safety guarantee for the entire image.

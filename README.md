@@ -8,15 +8,23 @@
 
 A privacy-focused single-HTML app that inspects GPS, capture time, device identifiers, creator fields, editing software, and other hidden photo metadata without uploading your images.
 
-Unlike a basic EXIF viewer, it explains **what a recipient could learn**, assigns an exposure score, removes metadata into share-ready copies, and then re-scans the output to verify what was actually removed.
+It leaves the original alone and inspects each cleaned copy again before you save it.
 
 ![Application screenshot in English](assets/screenshot-en.png)
+
+The **App information** section at the end of Help lists the version, UTC build time, MIT license and bundled libraries. The desktop footer links to this repository. On phones, tap **Choose photos** or **Choose files**.
 
 ## 🚀 Live demo
 
 ### [Open Photo Privacy Inspector on GitHub Pages](https://ttomohisa.github.io/htmlapps-photo-privacy-inspector/)
 
 After the initial HTML is loaded, metadata parsing, hashing, cleaning, verification, and ZIP creation run locally on your device. Selected images and GPS coordinates are not sent by the app.
+
+## Photo filters and reports
+
+Click **Needs review** or **GPS found** to filter the photo list. **All photos** restores it. The open photo stays selected until you pick a different one. Batch ZIP and all-photo reports still cover the full loaded set; ZIP filenames are unchanged.
+
+**Shareable summary** exports counts only: the inspection findings and the latest individual saved-copy checks. Unreadable or unsupported imports and batch-ZIP checks are not included. A failed or cancelled copy check is not counted as verified. The summary includes no filenames, paths, coordinates, timestamps, hashes or raw metadata, and does not certify a photo as safe. **Detailed JSON** still includes original values and can reveal private information. Review it before sharing.
 
 ## Embedded AI and provenance records
 
