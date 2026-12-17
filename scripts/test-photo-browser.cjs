@@ -46,6 +46,9 @@ async function choose(page,items){
  await page.locator('#documentFileInput').setInputFiles(items);
  await waitForCount(page,items.length);
  assert.equal(await page.locator('#analysisError').isVisible(),false);
+ const low=await page.locator('#riskBanner').evaluate(el=>el.classList.contains('low'));
+ assert.equal(await page.locator('#riskBanner .risk-check').isVisible(),low);
+ assert.equal(await page.locator('#riskBanner .risk-alert').isVisible(),!low);
 }
 async function downloadAfter(page,trigger){
  const pending=page.waitForEvent('download',{timeout:45000});

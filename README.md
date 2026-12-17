@@ -8,9 +8,11 @@
 
 A privacy-focused single-HTML app that inspects GPS, capture time, device identifiers, creator fields, editing software, and other hidden photo metadata without uploading your images.
 
-Unlike a basic EXIF viewer, it explains **what a recipient could learn**, assigns an exposure score, removes metadata into share-ready copies, and then re-scans the output to verify what was actually removed.
+It leaves the original alone and inspects each cleaned copy again before you save it.
 
 ![Application screenshot in English](assets/screenshot-en.png)
+
+The **App information** section at the end of Help lists the version, UTC build time, MIT license and bundled libraries. The desktop footer links to this repository. On phones, tap **Choose photos** or **Choose files**.
 
 ## 🚀 Live demo
 

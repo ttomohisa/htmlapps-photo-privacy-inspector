@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Simplify the photo picker and the mobile introduction; keep the alternative file picker on all screen sizes.
+- Move the version, build time (UTC), license and library details into Help. The desktop footer links to the repository.
+- Use an exclamation mark rather than a check mark for photos flagged for review.
+
 ## [1.1.0] - 2026-11-11
 
 - Remove JPEG metadata left by native Canvas encoders before verifying a HEIC-to-JPEG copy.

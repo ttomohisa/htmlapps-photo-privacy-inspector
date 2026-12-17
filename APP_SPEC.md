@@ -86,10 +86,10 @@ HEIC metadata can be inspected even if the browser cannot decode the pixels. On 
 - Batch ZIP must never silently perform SDR conversion; unsupported multi-image files are omitted and listed for individual handling.
 - The unique-ID chain has inset geometry that leaves stroke padding; the editing-software icon is a simple editor window.
 
-## Responsive Help and header (v1.0.4)
+## Responsive shell and Help
 
-- Opening Help locks document scrolling; dismissal restores the normal page. Existing dialog flex sizing, body scrolling and explicit Close/Escape policy remain unchanged.
-- At widths up to 430px, title/version wrap while language and Help controls remain nonshrinking.
+- Opening Help locks document scrolling; dismissal restores the normal page. Existing dialog flex sizing, body scrolling and Close and Escape remain available; tapping outside the Help dialog also dismisses it. Reopening starts at the top with its sections collapsed.
+- At widths up to 430px, the app title can wrap while language and Help controls remain nonshrinking.
 - Native short/narrow geometry, keyboard and wheel checks are required in addition to source contracts. Loaded-photo privacy inspection, cleaning and save verification remain separate gates.
 
-The 完全ローカル処理 badge uses the shared English wording “Fully local processing”. Existing build information remains at the end of Help.
+The 完全ローカル処理 badge uses the shared English wording “Fully local processing”. On mobile, the badge, drag/drop hint and desktop footer are hidden. Both file pickers remain available. App information at the end of Help shows the app version, UTC build timestamp, license text and embedded libraries. The desktop footer includes version, license and repository link.

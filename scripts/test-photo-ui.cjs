@@ -23,7 +23,8 @@ function app() {
   vm.runInContext(script.replace(/\}\)\(\);\s*$/, 'globalThis.api={dict,renderExposure,renderAiRecords,icons};})();'),context);
   return {node,menus,api:context.api,get focused(){return focused;},dispatch(type,event){for(const fn of events[type]||[])fn(event);}};
 }
-test('approved headline stays synchronized in Japanese and English',()=>{const a=app();assert.equal(a.api.dict.ja.introTitle,'写真の情報を確認');assert.equal(a.api.dict.en.introTitle,'Check photo details');});
+test('one app heading and a concise bilingual introduction',()=>{const a=app();assert.doesNotMatch(html, /data-i18n="introTitle"|id="versionBadge"/);for(const lang of ['ja','en'])assert.ok(a.api.dict[lang].introText);});
+test('App information uses the build manifest, not the clock',()=>{assert.match(html,/buildManifest\.generatedAtUtc/);assert.match(html,/id="footerVersion"/);assert.match(html,/id="appBuildUtc"/);assert.match(html,/Copyright \(c\) 2026 ttomohisa/);});
 test('drop panel has no decorative circular pseudo element',()=>assert.doesNotMatch(html,/\.drop-panel::before\s*\{/));
 test('mobile metadata toolbar stays in normal flow above the first result',()=>{const rules=[...html.matchAll(/\.metadata-toolbar\s*\{([^}]*)\}/g)];assert.ok(rules.length);for(const [,rule] of rules)assert.doesNotMatch(rule,/position\s*:\s*(sticky|fixed)/);});
 test('all ten exposure categories render labeled decorative line SVGs',()=>{const a=app(),keys=['gps','place','time','device','serial','identity','software','text','unique','thumbnail'];a.api.renderExposure({risk:{found:Object.fromEntries(keys.map(k=>[k,true]))}});const rendered=a.node('exposureList').innerHTML;assert.equal((rendered.match(/<svg\b/g)||[]).length,10);assert.equal((rendered.match(/aria-hidden="true"/g)||[]).length,10);assert.doesNotMatch(rendered,/\p{Extended_Pictographic}/u);for(const k of keys)assert.ok(rendered.includes(a.api.dict.en[k]));});
