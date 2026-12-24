@@ -74,7 +74,7 @@ test('open dialogs constrain their scroll body while preserving header and foote
  const openRule=html.match(/dialog\[open\]\s*\{([^}]+)\}/)?.[1]||'';assert.match(openRule,/display\s*:\s*flex/);assert.match(openRule,/flex-direction\s*:\s*column/);
  const bodyRule=html.match(/\.dialog-body\s*\{([^}]+)\}/)?.[1]||'';assert.match(bodyRule,/min-height\s*:\s*0/);assert.match(bodyRule,/flex\s*:\s*1 1 auto/);assert.match(bodyRule,/overflow\s*:\s*auto/);assert.doesNotMatch(bodyRule,/max-height\s*:\s*calc/);
  for(const selector of ['dialog-header','dialog-footer']){const rule=html.match(new RegExp('\\.'+selector+'\\s*\\{([^}]+)\\}'))?.[1]||'';assert.match(rule,/flex-shrink\s*:\s*0/);}
- assert.match(html,/<dialog id="helpDialog">[\s\S]*?<div class="dialog-body" tabindex="0">/);
+ assert.match(html,/<dialog id="helpDialog" data-bk-panel="help">[\s\S]*?<div class="dialog-body" tabindex="0">/);
 });
 test('local-processing badge matches the Mini League Desk shield reference',()=>{
  const svg=html.match(/<div class="local-badge">(<svg[\s\S]*?<\/svg>)/)?.[1]||'';
@@ -97,7 +97,7 @@ test('photo chooser uses a rounded image-plus icon with separate padded addition
 test('local-processing badge uses the shared bilingual label',()=>{const a=app();assert.equal(a.api.dict.ja.localOnly,'完全ローカル処理');assert.equal(a.api.dict.en.localOnly,'Fully local processing');});
 
 test('Help starts short and retains all limitations in three expandable sections',()=>{
- const a=app(),section=html.match(/<dialog id="helpDialog">([\s\S]*?)<\/dialog>/)?.[1]||'';
+ const a=app(),section=html.match(/<dialog id="helpDialog" data-bk-panel="help">([\s\S]*?)<\/dialog>/)?.[1]||'';
  assert.equal((section.match(/class="help-more"/g)||[]).length,3);
  for(const key of ['limit1','limit2','limit3','limit4','limit5','aiHelp','aiCleanWarning','helpClean','filePickerHelp','helpRemove'])assert.ok(section.includes('data-i18n="'+key+'"'));
  assert.ok(section.includes('id="buildInfo"'));
