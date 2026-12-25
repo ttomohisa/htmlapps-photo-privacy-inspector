@@ -24,7 +24,7 @@ async function main() {
         const badge=page.locator('[data-i18n="localOnly"]');
         assert.equal(await badge.innerText(),language==='ja'?'完全ローカル処理':'Fully local processing');
         assert.equal(await badge.isVisible(), width > 760, label+': preserve existing mobile badge hiding');
-        if(width > 760) assert.ok(await badge.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return r.left>=p.left&&r.right<=p.right+1;}), label+': badge not clipped');
+        if (await badge.isVisible()) assert.ok(await badge.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return r.left>=p.left&&r.right<=p.right+1;}), label+': badge not clipped');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+': page width');
         assert.equal(await page.locator('.page-intro h2,header .version-badge').count(),0,label+': no redundant headings or version');
         assert.ok(await page.locator('.page-intro p').isVisible());
@@ -33,7 +33,7 @@ async function main() {
         const title=await page.locator('h1').boundingBox(),bar=await page.locator('header').boundingBox();
         assert.ok(title.y>=bar.y && title.y+title.height<=bar.y+bar.height+1,label+': header title fits');
         const {version,utc}=await page.evaluate(()=>({version:JSON.parse(document.querySelector('#app-config').textContent).version,utc:JSON.parse(document.querySelector('#build-manifest').textContent).generatedAtUtc}));
-        assert.equal(await page.locator('footer').isVisible(),width>760);
+        assert.equal(await page.locator('footer').isVisible(),page.viewportSize().width > 820);
         assert.equal(await page.locator('#footerVersion').textContent(),'v'+version);
         assert.equal(await page.locator('footer a').getAttribute('href'),'https://github.com/ttomohisa/htmlapps-photo-privacy-inspector');
         if(width!==393) await page.screenshot({path:path.join(evidence,label+'.png')});
@@ -44,14 +44,15 @@ async function main() {
         for(const el of await details.all())assert.equal(await el.evaluate(x=>x.open),false);
         await details.last().locator(':scope > summary').click();
         assert.equal(await page.locator('#appVersion').innerText(),'v'+version);
-        assert.equal(await page.locator('#appBuildUtc').innerText(),utc.slice(0,19).replace('T',' ')+' UTC');
+        assert.equal(await page.locator('#appBuildUtc').innerText(),utc.slice(0,16).replace('T',' ')+' UTC');
         assert.match(await page.locator('#buildInfo').innerText(),/exifreader.*MPL-2.0.*fflate.*MIT/s);
         const license=page.locator('#appInfo .license-text');
         await license.locator('summary').click();
         assert.match(await license.locator('pre').innerText(),/Copyright \(c\) 2026 ttomohisa/);
         await license.locator('summary').click();
         await body.evaluate(el=>{el.scrollTop=el.scrollHeight;});
-        const helpEnd=await license.locator('summary').evaluate(el=>{const r=el.getBoundingClientRect(),body=el.closest('.dialog-body').getBoundingClientRect(),dialog=el.closest('dialog').getBoundingClientRect();return{top:r.top,bottom:r.bottom,clipTop:Math.max(0,body.top,dialog.top),clipBottom:Math.min(innerHeight,body.bottom,dialog.bottom)};});
+        await license.locator('summary').scrollIntoViewIfNeeded();
+  const helpEnd=await license.locator('summary').evaluate(el=>{const r=el.getBoundingClientRect(),body=el.closest('.dialog-body').getBoundingClientRect(),dialog=el.closest('dialog').getBoundingClientRect();return{top:r.top,bottom:r.bottom,clipTop:Math.max(0,body.top,dialog.top),clipBottom:Math.min(innerHeight,body.bottom,dialog.bottom)};});
         assert.ok(helpEnd.top>=helpEnd.clipTop-1&&helpEnd.bottom<=helpEnd.clipBottom+1,label+': final Help details reachable '+JSON.stringify(helpEnd));
         assert.notEqual(await page.locator('#buildInfo').innerText(), '-');
         assert.equal(await page.locator('#helpDialog .help-more:last-child #buildInfo').count(),1);

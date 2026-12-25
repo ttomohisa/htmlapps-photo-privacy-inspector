@@ -92,7 +92,7 @@ HEIC metadata can be inspected even if the browser cannot decode the pixels. On 
 - At widths up to 430px, the app title can wrap while language and Help controls remain nonshrinking.
 - Native short/narrow geometry, keyboard and wheel checks are required in addition to source contracts. Loaded-photo privacy inspection, cleaning and save verification remain separate gates.
 
-The 完全ローカル処理 badge uses the shared English wording “Fully local processing”. On mobile, the badge, drag/drop hint and desktop footer are hidden. Both file pickers remain available. App information at the end of Help shows the app version, UTC build timestamp, license text and embedded libraries. The desktop footer includes version, license and repository link.
+The 完全ローカル処理 badge uses the shared English wording “Fully local processing”. On mobile, the badge, drag/drop hint and desktop footer are hidden. Both file pickers remain available. About this app at the end of Help shows the app version, UTC build timestamp, license text and embedded libraries. The desktop footer includes version, license and repository link.
 
 
 ## Photo list filters and shareable reports
@@ -101,3 +101,11 @@ The 完全ローカル処理 badge uses the shared English wording “Fully loca
 - Batch ZIP and the all-photo report always use the full loaded set; keep existing ZIP filenames and detailed exports. A per-photo summary uses only the open photo.
 - The shareable report is a count-only JSON with fixed schema version, static report ID, aggregates for loaded originals, and latest individual copy inspections. Do not include raw input metadata, paths, names, timestamps, hashes, identifiers, dates, raw scores or the detailed report object. Unreadable inputs and batch results are not represented as verified copies.
 - Only a successful reinspection of an individual copy contributes a verified outcome. An unsuccessful new attempt does not retain a previous successful shareable result. Count an originally detected location as not found in the verified copy only when the reinspection found no supported sensitive metadata. This is not a safety guarantee for the entire image.
+
+## Offline application information
+
+- Keep the app title, language switch and Help in the header. Use the desktop footer for the version, the app license and the configured GitHub link. At 820 CSS pixels or less hide the informational footer, preserving controls and operational notices.
+- Finish Help with a collapsed **アプリ情報 / About this app** section. Show the same release version, a UTC build timestamp and the original license. Keep the source address readable offline. A repository link opens only at the user's request.
+- Copy only the public app name, version, build time, variant and source revision when available. If clipboard access fails, offer the same text for manual copying. Never read the clipboard or include file paths or user input in this operation.
+- Test both languages with a keyboard, a narrow viewport and a clean offline browser. Verify the last line of the license is reachable, Escape closes Help and keyboard focus returns to the trigger.
+- Keep `src/app-info.json` aligned with `LICENSE`, the repository configuration and the actual distributed components. The builder reads these files locally through `scripts/expand-app-info.ps1`. Review the original attribution, license, notice, applicable source and distribution terms before changing a component or its recorded digest. Bundled text hashes use UTF-8 without BOM, trimmed and with LF line endings.

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
+- Add a version-only copy action with a manual fallback when clipboard access is denied.
+
 ## [1.1.1] - 2026-12-17
 
 - Add a count-only shareable JSON summary and keep the existing detailed exports separate.

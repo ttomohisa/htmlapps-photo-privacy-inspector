@@ -12,7 +12,7 @@ It leaves the original alone and inspects each cleaned copy again before you sav
 
 ![Application screenshot in English](assets/screenshot-en.png)
 
-The **App information** section at the end of Help lists the version, UTC build time, MIT license and bundled libraries. The desktop footer links to this repository. On phones, tap **Choose photos** or **Choose files**.
+The **About this app** section at the end of Help lists the version, UTC build time, MIT license and bundled libraries. The desktop footer links to this repository. On phones, tap **Choose photos** or **Choose files**.
 
 ## 🚀 Live demo
 
@@ -112,4 +112,8 @@ Confirmed removal and **Clear All** cancel pending imports, cleaning and ZIP cre
 
 The synthetic fixtures cover WebP orientations 1–8, lossless alpha, animation and a retained sRGB color profile, plus JPEG/PNG controls. The Node tests use the pinned ExifReader and compare encoded payloads. Node has no DOMParser, so EXIF is parsed normally while XMP removal is checked structurally by chunk absence. The sRGB fixture explicitly preserves its current ICC-derived warnings; it is not treated as a metadata-free output. For an independent decoder check, install Pillow in your development environment, run `PHOTO_CLEAN_OUTPUT_DIR=./test-output node --test scripts/test-photo-clean.cjs` (PowerShell: `$env:PHOTO_CLEAN_OUTPUT_DIR="./test-output"` before the Node command), then `python scripts/verify-photo-pixels.py ./test-output`. This checks orientation-aware dimensions and every decoded RGBA pixel, including every animation frame. These checks complement actual browser download/reopen QA; they do not claim that all viewers honor WebP orientation.
 
-Help keeps the background page still while open. Narrow headers retain the visible version and utility controls.
+Help keeps the background page still while open. Narrow headers retain the language switch and Help. About this app displays the current version.
+
+## Version and licensing
+
+In Help, open **About this app** for the version, UTC build time, full app license and source address. This works even in a saved HTML file with no connection. **Copy version info** copies only public build details. Input and filenames stay out of the clipboard. Review the separate credits and licenses for bundled software or assets.

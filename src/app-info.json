@@ -1,0 +1,29 @@
+{
+  "license": "MIT License",
+  "licenseHeading": "MIT License",
+  "copyright": "Copyright (c) 2026 ttomohisa",
+  "repository": "",
+  "includeNotices": true,
+  "bundled": [
+    {
+      "name": "exifreader 4.41.3",
+      "file": "licenses/bundled/exifreader-LICENSE.txt",
+      "sha256": "86cf9656479f1edb82245b985f4a2cc0d503b945766ebeda4269c60b307699ae"
+    },
+    {
+      "name": "fflate 0.8.3",
+      "file": "licenses/bundled/fflate-LICENSE.txt",
+      "sha256": "0a1df3a083d0c010560aa342e87959c8c1070e6fd54545741f083f22d0c8b551"
+    }
+  ],
+  "sources": [
+    {
+      "component": "exifreader 4.41.3",
+      "sha256": "9e27b9234f13ecbc692325570956d32406db1be0ae55405756efa89bfa4ae048"
+    },
+    {
+      "component": "fflate 0.8.3",
+      "sha256": "38c2cd824402407b43153c782274aec2ea83ea688e4aa0b743c5f2c305857d92"
+    }
+  ]
+}
