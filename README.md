@@ -121,3 +121,9 @@ In Help, open **About this app** for the version, UTC build time, full app licen
 ## v1.1.2
 
 Photo import now uses the visible picker for keyboard input. Tab skips invisible controls. Enter or Space opens the picker once.
+
+## v1.1.3
+
+Use a native button for photo selection. Keyboard and pointer activation open one file chooser. Dropping and pasting images remain available.
+
+After building, run `node scripts/verify-ux.cjs` with Playwright available to check these interactions in Japanese and English.
