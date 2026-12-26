@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 - 2026-12-26
+
+- Photo import now uses the visible picker for keyboard input. Tab skips invisible controls. Enter or Space opens the picker once.
+
 ## [Unreleased]
 
 - Place the version and app license in the desktop footer. Make version details, source and the license available offline in Help on phones and desktops.
