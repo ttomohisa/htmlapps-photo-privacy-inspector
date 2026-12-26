@@ -113,3 +113,7 @@ The 完全ローカル処理 badge uses the shared English wording “Fully loca
 ## v1.1.2 — Interaction requirements
 
 Photo import now uses the visible picker for keyboard input. Tab skips invisible controls. Enter or Space opens the picker once.
+
+## v1.1.3 — Interaction requirements
+
+Use a native button for photo selection. Keyboard and pointer activation open one file chooser. Dropping and pasting images remain available.

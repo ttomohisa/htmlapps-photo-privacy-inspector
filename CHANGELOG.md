@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.3] - 2026-12-26
+
+- Use a native button for photo selection. Keyboard and pointer activation open one file chooser. Dropping and pasting images remain available.
+
 ## [1.1.2] - 2026-12-26
 
 - Photo import now uses the visible picker for keyboard input. Tab skips invisible controls. Enter or Space opens the picker once.
