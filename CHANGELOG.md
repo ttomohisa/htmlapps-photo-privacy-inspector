@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.2 - 2026-12-26
+## [1.1.2] - 2026-12-26
 
 - Photo import now uses the visible picker for keyboard input. Tab skips invisible controls. Enter or Space opens the picker once.
 
