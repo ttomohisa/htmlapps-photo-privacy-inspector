@@ -9,7 +9,7 @@ async function main() {
   fs.mkdirSync(evidence, { recursive: true });
   const browser = await chromium.launch();
   try {
-    for (const language of ['ja', 'en']) for (const [width, height] of [[1360,900],[320,568],[393,252]]) {
+    for (const language of ['ja', 'en']) for (const [width, height] of [[1360,900],[821,740],[820,740],[320,568],[393,252]]) {
       const context = await browser.newContext({ viewport: {width,height}, locale: language, reducedMotion:'reduce' });
       const page = await context.newPage();
       const errors=[], requests=[];
@@ -23,7 +23,7 @@ async function main() {
         if(await page.locator('html').getAttribute('lang')!==language)await page.locator('#langButton').click();
         const badge=page.locator('[data-i18n="localOnly"]');
         assert.equal(await badge.innerText(),language==='ja'?'完全ローカル処理':'Fully local processing');
-        assert.equal(await badge.isVisible(), width > 760, label+': preserve existing mobile badge hiding');
+        assert.equal(await badge.isVisible(), width > 820, label+': preserve existing mobile badge hiding');
         if (await badge.isVisible()) assert.ok(await badge.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return r.left>=p.left&&r.right<=p.right+1;}), label+': badge not clipped');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),label+': page width');
         assert.equal(await page.locator('.page-intro h2,header .version-badge').count(),0,label+': no redundant headings or version');
