@@ -127,3 +127,7 @@ Photo import now uses the visible picker for keyboard input. Tab skips invisible
 Use a native button for photo selection. Keyboard and pointer activation open one file chooser. Dropping and pasting images remain available.
 
 After building, run `node scripts/verify-ux.cjs` with Playwright available to check these interactions in Japanese and English.
+
+## v1.1.4
+
+The photo list now has a name for assistive technology.
