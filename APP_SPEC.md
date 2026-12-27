@@ -117,3 +117,7 @@ Photo import now uses the visible picker for keyboard input. Tab skips invisible
 ## v1.1.3 — Interaction requirements
 
 Use a native button for photo selection. Keyboard and pointer activation open one file chooser. Dropping and pasting images remain available.
+
+## v1.1.4 — Interaction requirements
+
+The photo list now has a name for assistive technology.

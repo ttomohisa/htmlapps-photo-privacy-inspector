@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.4] - 2026-12-27
+
+- The photo list now has a name for assistive technology.
+
 ## [1.1.3] - 2026-12-26
 
 - Use a native button for photo selection. Keyboard and pointer activation open one file chooser. Dropping and pasting images remain available.
