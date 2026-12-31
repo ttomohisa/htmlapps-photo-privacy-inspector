@@ -25,7 +25,7 @@ function app(language = 'en') {
       nodes.set(id, { textContent: '', innerHTML: '', value: '', checked: false, hidden: false, open: false,
         classList: { add: x => classes.add(x), remove: x => classes.delete(x), contains: x => classes.has(x), toggle(x, on) { on ? classes.add(x) : classes.delete(x); } },
         style: { setProperty() {} }, addEventListener: (event, fn) => { handlers[event] = fn; },
-        appendChild() {}, insertAdjacentHTML() {}, setAttribute() {}, removeAttribute() {}, remove() {},
+        appendChild() {}, insertAdjacentHTML() {}, setAttribute() {}, removeAttribute() {}, remove() {}, focus() {},
         showModal() { this.open = true; }, close() { this.open = false; },
         click() { if (this.download) downloads.push({ name: this.download, blob: blobs.get(this.href) }); else handlers.click?.(); },
         closest() { return null; }, handlers });
@@ -57,6 +57,40 @@ test('unreadable input never receives a low-risk analysis', async () => {
   const a = app();
   await assert.rejects(a.analyzeFile(file(broken, 'broken.jpg', 'image/jpeg')), /analy/i);
 });
+test('a HEIF signature, truncated boxes or missing image data cannot produce a score', async () => {
+  const a = app();
+  const heic = fs.readFileSync(path.join(root, 'tests/fixtures/solid-green.heic'));
+  const header = heic.subarray(0, heic.readUInt32BE(0));
+  const data = heic.indexOf('mdat') + 4;
+  const wrongItem = Buffer.from(heic);
+  wrongItem.writeUInt16BE(2, heic.indexOf('pitm') + 8); // metadata instead of the primary image
+  const outside = Buffer.from(heic);
+  outside.writeUInt32BE(heic.length, heic.indexOf('iloc') + 16); // first item's base offset
+  const missingExif = Buffer.from(heic);
+  missingExif.writeUInt16BE(1, heic.indexOf('iloc') + 10); // omit the declared Exif item's location
+  const truncated = Buffer.from(heic.subarray(0, data + 1));
+  truncated.writeUInt32BE(9, data - 8); // complete box but missing the referenced bytes
+  for (const bytes of [header, heic.subarray(0, 44), heic.subarray(0, data - 8), heic.subarray(0, -1), wrongItem, outside, missingExif, truncated]) {
+    await assert.rejects(a.analyzeFile(file(bytes, 'broken.heic', 'image/heic')), /analy/i);
+  }
+  await a.addFiles([file(header, 'camera.hif', ''), file(header, 'camera.heif', 'image/heif')]);
+  assert.equal(a.state.items.length, 0);
+  assert.equal(a.node('workspace').classList.contains('show'), false);
+  assert.match(a.node('analysisError').textContent, /camera\.hif.*camera\.heif/);
+});
+test('a tag-free HEIC grid can be inspected without a decoder, but the grid must fit its idat box', async () => {
+  // Synthetic white 64 × 64 tile in mdat, one-cell primary grid descriptor in idat.
+  const grid = fs.readFileSync(path.join(root, 'tests/fixtures/white-grid.heic'));
+  const a = app();
+  a.node('sensitiveOnly').checked = true;
+  await a.addFiles([file(grid, 'grid.heic', 'image/heic')]);
+  assert.equal(a.state.items.length, 1);
+  assert.equal(a.state.items[0].tags.file.FileType.value, 'heic');
+  assert.equal(a.node('metaCount').textContent, 'Showing 0 of 1 tag');
+  const invalid = Buffer.from(grid);
+  invalid.writeUInt32BE(1, grid.indexOf('iloc') + 36); // last byte now falls outside idat
+  await assert.rejects(a.analyzeFile(file(invalid, 'broken-grid.heic', 'image/heic')), /analy/i);
+});
 test('unreadable cleaned bytes never receive successful verification', async () => {
   const a = app();
   await assert.rejects(a.inspectBlob(new Blob([broken]), 'broken-clean.jpg'), /verif/i);
@@ -79,7 +113,7 @@ test('mixed batch reports unreadable names and excludes them from risk reports i
   assert.equal(a.state.items.length, 1);
   assert.match(a.node('analysisError').textContent, /<broken>\.jpg/);
   assert.match(a.node('analysisError').textContent, /unable|unavailable|cannot/i);
-  assert.equal(a.node('analysisError').hidden, false);
+  assert.equal(a.node('analysisNotice').hidden, false);
   a.setLanguage('ja');
   assert.match(a.node('analysisError').textContent, /解析/);
   assert.match(a.node('analysisError').textContent, /<broken>\.jpg/);
@@ -89,7 +123,33 @@ test('batch of only unreadable files does not show a low-risk workspace', async 
   await a.addFiles([file(broken, 'broken.jpg', 'image/jpeg')]);
   assert.equal(a.state.items.length, 0);
   assert.equal(a.node('workspace').classList.contains('show'), false);
-  assert.equal(a.node('analysisError').hidden, false);
+  assert.equal(a.node('analysisNotice').hidden, false);
+});
+test('unreadable names persist across imports until dismissed or cleared, independently of ZIP errors', async () => {
+  const a = app();
+  await a.addFiles([file(png)]);
+  await a.addFiles([file(broken, 'first.jpg', 'image/jpeg')]);
+  await a.addFiles([file(png, 'second.png'), file(broken, 'third.jpg', 'image/jpeg')]);
+  await a.addFiles([file(png, 'fourth.png')]);
+  assert.equal(a.state.items.length, 3);
+  assert.match(a.node('analysisError').textContent, /first\.jpg.*third\.jpg/);
+  a.state.batchFailures = ['zip.png'];
+  a.setLanguage('ja');
+  assert.match(a.node('analysisError').textContent, /判定できません.*first\.jpg.*third\.jpg/);
+  a.node('dismissAnalysisErrors').click();
+  assert.equal(a.node('analysisNotice').hidden, true);
+  assert.equal(a.node('analysisError').textContent, '');
+  assert.equal(a.state.analysisFailures.length, 0);
+  assert.match(a.node('batchError').textContent, /zip\.png/);
+  assert.equal(a.state.items.length, 3);
+  await a.addFiles([file(broken, 'again.jpg', 'image/jpeg')]);
+  assert.equal(a.node('analysisNotice').hidden, false);
+  assert.match(a.node('analysisError').textContent, /again\.jpg/);
+  assert.doesNotMatch(a.node('analysisError').textContent, /first\.jpg/);
+  a.clearAll();
+  assert.equal(a.node('analysisNotice').hidden, true);
+  assert.equal(a.node('analysisError').textContent, '');
+  assert.equal(a.state.analysisFailures.length, 0);
 });
 test('failed clean verification clears stale success and keeps verification closed', async () => {
   const a = app();

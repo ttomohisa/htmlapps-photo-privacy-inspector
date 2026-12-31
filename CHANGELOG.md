@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.5] - 2026-12-31
+
+- Reject incomplete HEIC containers before scoring. Metadata inspection still works without a native HEIC decoder.
+- Keep unreadable filenames visible across imports until the warning is dismissed or the workspace is cleared.
+- Open the desktop batch menu above its trigger. Localize finding severity, sensitive tag markers and dialog close buttons in Japanese.
+- Show filtered and total tag counts, explain empty filters, and use “With GPS” consistently in English Help.
+- Show when a verified image download starts and prevent repeat clicks for the same filename. Verification JSON stays available.
+
 ## [1.1.4] - 2026-12-27
 
 - The photo list now has a name for assistive technology.

@@ -86,6 +86,10 @@ async function singleLossless(browser,kind){
   // Deliberately enter a wrong extension. The resulting bytes and name must agree.
   await page.locator('#cleanFileName').fill('share-wrong-extension.txt');
   const out=await downloadAfter(page,()=>page.locator('#downloadCleanButton').click());
+  assert.equal(await page.locator('#downloadCleanButton').isDisabled(),true);
+  assert.equal(await page.locator('#downloadCleanButton').innerText(),'Download started');
+  await page.locator('#cleanFileName').fill('another-copy');
+  assert.equal(await page.locator('#downloadCleanButton').isEnabled(),true);
   const ext=kind==='jpeg'?'.jpg':kind==='png'?'.png':'.webp';
   assert.equal(out.name,'share-wrong-extension'+ext);
   const bytes=out.buffer;
@@ -144,15 +148,85 @@ async function batchBrowser(browser,count=3){
 async function corruptedFile(browser){
  const a=await open(browser,'dist/index.html','ja-JP',{width:390,height:844}),page=a.page;
  try{
-  await page.locator('#documentFileInput').setInputFiles({name:'broken.jpg',mimeType:'image/jpeg',buffer:Buffer.from([255,216,0,1,2,3])});
-  await page.locator('#analysisError').waitFor({state:'visible',timeout:30000});
-  assert.ok((await page.locator('#analysisError').innerText()).includes('broken.jpg'));
+  const picker=page.locator('#documentFileInput'),warning=page.locator('#analysisError');
+  const heic=fs.readFileSync(path.resolve(__dirname,'../tests/fixtures/solid-green.heic'));
+  await picker.setInputFiles({name:'partial.heic',mimeType:'image/heic',buffer:heic.subarray(0,44)});
+  await warning.waitFor({state:'visible',timeout:30000});
+  assert.match(await warning.innerText(),/判定できません.*partial\.heic/);
   assert.equal(await page.locator('#fileCount').innerText(),'0');
+  assert.equal(await page.locator('#workspace').isVisible(),false);
+  await page.locator('#dismissAnalysisErrors').click();
+  assert.equal(await warning.isVisible(),false);
+  assert.ok(await page.locator('#dropZone').evaluate(el=>el===document.activeElement));
   await choose(page,[input('control.png')]);
+  await picker.setInputFiles({name:'broken.jpg',mimeType:'image/jpeg',buffer:Buffer.from([255,216,0,1,2,3])});
+  await warning.waitFor({state:'visible'});
+  await picker.setInputFiles(input('control.jpg'));
+  await waitForCount(page,2);
+  assert.match(await warning.innerText(),/判定できません.*broken\.jpg/);
+  await page.locator('#langButton').click();
+  assert.match(await warning.innerText(),/unavailable.*broken\.jpg/);
+  await page.locator('#dismissAnalysisErrors').press('Enter');
+  assert.equal(await warning.isVisible(),false);
+  assert.ok(await page.locator('#addButton').evaluate(el=>el===document.activeElement));
+  assert.equal(await page.locator('#fileList .file-item').count(),2);
   assert.equal(await page.locator('#photoName').innerText(),'control.png');
-  console.log('PASS corrupt JPEG cannot be silently accepted as safe; recovery succeeded');
+  console.log('PASS incomplete HEIC and broken JPEG stay unscored, warnings survive imports and language changes until dismissed');
  }catch(e){await page.screenshot({path:path.join(evidence,'failure-corrupt.png')}).catch(()=>{});throw e}
  finally{await finished(a,'corrupt file')}
+}
+async function inspectionFeedback(browser,viewport){
+ const a=await open(browser,'dist/index.html','ja-JP',viewport),page=a.page;
+ try{
+  await choose(page,[input('control.jpg'),input('no-metadata.png')]);
+  const more=page.locator('.batch-more > summary');
+  await more.click();
+  // Measure before Playwright can scroll a clipped menu action into view.
+  assert.equal(await page.evaluate(()=>scrollY),0);
+  for(const id of ['shareBatchSummary','batchReportButton']){
+   assert.ok(await page.locator('#'+id).evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth&&
+     el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   }),id+' must be visible and reachable at '+viewport.width+'px');
+  }
+  await page.keyboard.press('Escape');
+  assert.ok(await more.evaluate(el=>el===document.activeElement));
+  const count=page.locator('#metaCount'),toggle=page.locator('#sensitiveOnly'),search=page.locator('#metaSearch');
+  const rowCount=()=>page.locator('#metadataGroups tr').count();
+  const sensitive=await rowCount();
+  await toggle.uncheck();
+  const total=await rowCount();
+  assert.ok(sensitive>0&&sensitive<total);
+  assert.ok((await page.locator('.file-item.active .file-meta').innerText()).includes('全'+total+'件'));
+  await toggle.check();
+  assert.equal(await count.innerText(),'全'+total+'件中'+sensitive+'件を表示');
+  await search.fill('nonexistent-test-tag');
+  assert.equal(await count.innerText(),'全'+total+'件中0件を表示');
+  assert.match(await page.locator('.no-meta').innerText(),/条件に一致/);
+  await search.clear();
+  for(const ja of [true,false]){
+   if(!ja)await page.locator('#langButton').click();
+   const labels=await page.locator('#exposureList .severity').allTextContents();
+   assert.deepEqual(new Set(labels),new Set(ja?['重要','要確認','参考']:['HIGH','CHECK','INFO']));
+   const flags=await page.locator('.meta-table .meta-sensitive').allTextContents();
+   assert.equal(flags.length,sensitive);
+   assert.ok(flags.every(x=>x===(ja?'要注意':'privacy')));
+   for(const id of ['cleanDialog','verifyDialog','helpDialog']){
+    assert.equal(await page.locator('[data-close="'+id+'"]').getAttribute('aria-label'),ja?'閉じる':'Close');
+   }
+   const filters=await page.locator('[data-i18n="helpFilters"]').textContent();
+   assert.ok(filters.includes(await page.locator('#showGpsPhotos span').innerText()));
+  }
+  assert.equal(await count.innerText(),'Showing '+sensitive+' of '+total+' tags');
+  await page.locator('.file-item').nth(1).click();
+  assert.match(await count.innerText(),/^Showing 0 of [1-9]\d* tags$/);
+  assert.match(await page.locator('.no-meta').innerText(),/Sensitive only/);
+  await toggle.uncheck();
+  assert.ok(await rowCount()>0);
+  await noHorizontalOverflow(page,'inspection feedback');
+  console.log('PASS batch menu geometry, localized findings and filtered tag counts at '+viewport.width+'px');
+ }finally{await finished(a,'inspection feedback')}
 }
 async function mobileBrowser(browser,width,height){
  const label='mobile-'+width+'x'+height;
@@ -274,6 +348,7 @@ async function main(){
   await batchBrowser(browser,3);
   await batchBrowser(browser,30);
   await corruptedFile(browser);
+  for(const viewport of [{width:1360,height:900},{width:390,height:844}])await inspectionFeedback(browser,viewport);
   for(const [w,h] of [[320,568],[393,852]])await mobileBrowser(browser,w,h);
   await selfExtractBrowser(browser);
   await filtersAndSummary(browser,'en-US',{width:1280,height:850});
