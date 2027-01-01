@@ -436,8 +436,11 @@ test('embedded dependency initialization rejection permits a later retry',async(
 
 
 test('HEIC and camera HIF formats retain metadata analysis and present explicit JPEG export',async()=>{
+ // Synthetic 64 × 64 solid green image, encoded with pillow-heif 1.2.0.
+ const heic=fs.readFileSync(path.join(root,'tests/fixtures/solid-green.heic'));
  for(const name of ['capture.heic','capture.heif','capture.hif']){
-  const a=app(),it=await a.analyzeFile(file(bytesFor('control.jpg'),name,name.endsWith('hif')?'':'image/heic'));
+  const a=app(),it=await a.analyzeFile(file(heic,name,name.endsWith('hif')?'':'image/heic'));
+  assert.equal(it.risk.found.identity,'QA_TEST_ARTIST');
   assert.equal(it.kind,'heic');assert.ok(it.url,'Native-capable browsers need a HEIC preview URL');
   a.state.items.push(it);a.state.current=0;a.renderCurrent();
   assert.equal(a.node('losslessClean').disabled,true);

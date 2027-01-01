@@ -95,6 +95,30 @@ test('ordinary delayed clean verifies', async () => {
  const pending = a.doClean('lossless'); await g.entered; g.release(); await pending;
  assert.ok(a.state.cleanResult); assert.equal(a.node('verifyDialog').open, true);
 });
+test('saving a verified copy once keeps its report and prevents repeated downloads under the same name', async () => {
+ const a=app();await seed(a);await a.doClean('lossless');
+ const button=a.node('downloadCleanButton'),name=a.node('cleanFileName');
+ button.click();button.click();
+ assert.equal(a.downloads.length,1);
+ assert.equal(button.disabled,true);
+ assert.equal(button.textContent,'Download started');
+ a.setLanguage('ja');
+ assert.equal(button.textContent,'ダウンロードを開始しました');
+ assert.equal(button.disabled,true);
+ assert.equal(a.node('verifyDialog').open,true);
+ a.node('downloadReportButton').click();
+ assert.match(a.downloads[1].name,/-verification\.json$/);
+ name.value='already-added-clean.jpg';name.handlers.input();
+ assert.equal(button.disabled,true,'normalizing the extension gives the same filename');
+ name.value='copy';name.handlers.input();
+ assert.equal(button.disabled,false);
+ button.click();
+ assert.equal(a.downloads[2].name,'copy.png');
+ await a.doClean('lossless');
+ assert.equal(button.disabled,false);
+ assert.equal(button.textContent,'画像を保存');
+ assert.equal(name.value,'already-added-clean.png');
+});
 test('clear while cleaning should prevent late clean result', async () => {
  const a = app(); await seed(a); const g = gateParser(a);
  const pending = a.doClean('lossless'); await g.entered;

@@ -22,7 +22,9 @@ After the initial HTML is loaded, metadata parsing, hashing, cleaning, verificat
 
 ## Photo filters and reports
 
-Click **Needs review** or **GPS found** to filter the photo list. **All photos** restores it. The open photo stays selected until you pick a different one. Batch ZIP and all-photo reports still cover the full loaded set; ZIP filenames are unchanged.
+Click **Needs review** or **With GPS** to filter the photo list. **All photos** restores it. The open photo stays selected until you pick a different one. Batch ZIP and all-photo reports still cover the full loaded set. Find the reports in **More** on the batch bar.
+
+Each photo shows its total tag count. The metadata panel shows how many tags match the current search and **Sensitive only** filter out of that total. If no sensitive tags appear, turn off the filter and clear the search to see all tags.
 
 **Shareable summary** exports counts only: the inspection findings and the latest individual saved-copy checks. Unreadable or unsupported imports and batch-ZIP checks are not included. A failed or cancelled copy check is not counted as verified. The summary includes no filenames, paths, coordinates, timestamps, hashes or raw metadata, and does not certify a photo as safe. **Detailed JSON** still includes original values and can reveal private information. Review it before sharing.
 
@@ -33,6 +35,8 @@ The app checks supported JPEG, PNG and WebP metadata for AI generation/editing d
 Cleaning removes supported embedded records from the saved copy and checks the result again. **C2PA signatures, provenance and edit history will be lost.** Removal of invisible pixel watermarks such as SynthID is not guaranteed. Unknown proprietary metadata may remain; the original file is unchanged.
 
 ## HEIC photos
+
+The app checks that the container identifies a primary image and its data fits within the file. A header alone or a truncated data block produces an unreadable-file warning and no score. This structural check cannot verify every encoded pixel.
 
 HEIC metadata can be inspected even if the browser cannot decode the pixels. On browsers with native HEIC decoding (such as supported Safari versions), **Convert to JPEG & save** uses the built-in image decoder, re-encodes the displayed main image, and verifies the saved JPEG. No HEVC codec is bundled. The source HEIC stays unchanged. HDR, additional images, transparency and specialized color/depth information are not preserved. Unsupported browsers can inspect metadata but may not preview or convert HEIC. HEIC is excluded from the lossless batch ZIP.
 
@@ -65,6 +69,8 @@ Run `build-standalone.bat` on Windows. The first build downloads the exact depen
 
 ## Cleaning modes
 
+After verification, **Save image** starts the download. The button then reads **Download started** and is disabled for that filename. You can still save the verification JSON or enter another filename to download the image again.
+
 **Privacy Clean** edits JPEG/PNG/WebP container metadata without recompressing the encoded image payload. Common EXIF, GPS, XMP, IPTC, text, and comment metadata is removed while color-management data is preserved where possible. JPEG and WebP retain only a newly generated minimal EXIF Orientation tag when needed; viewer support for orientation varies. PNG eXIf is removed entirely, including orientation. The output is always parsed again to report any remaining sensitive fields.
 
 **Deep Clean** redraws the image through Canvas and exports a fresh image. This is more aggressive but can recompress JPEG/WebP data and depends on browser decoding support.
@@ -90,7 +96,7 @@ With Node.js 20 or newer available, run `scripts/check-repository.ps1` to build 
 
 Metadata removal cannot hide information visible in the pixels themselves, such as faces, addresses, signs, plates, or recognizable locations. Lossless cleaning is limited to JPEG/PNG/WebP. Deep Clean depends on browser decoding support. Proprietary metadata may not always be recognized, which is why post-clean verification is part of the workflow.
 
-If metadata parsing fails, the app names the file and reports that its sharing risk is unavailable. It does not assign a low-risk score. If post-clean parsing fails, saving the unverified copy is blocked; ZIP creation omits failed outputs and lists the affected files.
+If metadata parsing fails, the photo receives no score and is excluded from counts and reports. Its name stays in the warning as you add photos. **Dismiss warning** clears only these names, even if no photo could be opened. **Clear all** also clears the photos and results. If post-clean parsing fails, saving the unverified copy is blocked. ZIP creation omits failed outputs and lists the affected files.
 
 ## GitHub Releases
 

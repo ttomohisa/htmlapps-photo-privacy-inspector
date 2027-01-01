@@ -20,7 +20,8 @@ The app is not only an EXIF viewer. It converts hidden fields into an exposure s
 5. Optionally create a lossless Privacy Clean copy (JPEG/PNG/WebP) or a Canvas-based Deep Clean copy.
 6. Re-scan the cleaned bytes and show before/after verification.
 7. Download the clean image, JSON report, batch report, or ZIP of cleaned files.
-8. If metadata parsing fails, show an unavailable-analysis error naming the file and do not assign a risk score. Failed output verification prevents successful download/verification; batch ZIPs omit outputs that cannot be parsed and identify the skipped files.
+8. If metadata parsing fails, show an unavailable-analysis error naming the file and do not assign a risk score. Keep failed names across imports and language changes until the user dismisses the warning or chooses Clear all. Only successfully inspected photos contribute to counts and reports.
+9. Failed output verification blocks saving. Batch ZIPs omit outputs that cannot be parsed and identify the skipped files. Once a verified image download starts, disable duplicate saves under the same name while keeping the verification result and JSON available. A different filename or a new verification enables saving again.
 
 ## 4. Privacy and network
 
@@ -41,6 +42,8 @@ The app is not only an EXIF viewer. It converts hidden fields into an exposure s
 
 ## HEIC (native decoder only)
 
+Check the HEIF container before scoring a photo. A file type signature alone is insufficient. Require a primary image item and data ranges within the file. Treat incomplete containers as unavailable even when the metadata reader reports a file type. This check does not decode pixels or require EXIF tags.
+
 HEIC metadata can be inspected even if the browser cannot decode the pixels. On browsers with native HEIC decoding (such as supported Safari versions), **Convert to JPEG & save** uses the built-in image decoder, re-encodes the displayed main image, and verifies the saved JPEG. No HEVC codec is bundled. The source HEIC stays unchanged. HDR, additional images, transparency and specialized color/depth information are not preserved. Unsupported browsers can inspect metadata but may not preview or convert HEIC. HEIC is excluded from the lossless batch ZIP.
 
 ## 6. Non-goals
@@ -57,7 +60,8 @@ HEIC metadata can be inspected even if the browser cannot decode the pixels. On 
 - Japanese/English.
 - A concise sharing headline, plain drop-panel background, and green SVG exposure icons keep the interface consistent.
 - Metadata search and filters stay in normal document flow on mobile so they never cover the first result.
-- Photo and batch More menus dismiss on outside click or Escape; Escape restores trigger focus, and only one menu stays open.
+- Photo and batch More menus dismiss on outside click or Escape. Escape restores trigger focus, and only one menu stays open. The sticky batch menu opens above its trigger so both report actions are reachable.
+- Localize finding severity, sensitive tag markers and dialog close buttons. The list shows total tag counts. The metadata panel shows the number matching the current search and filter out of that total, and distinguishes no matches from no metadata.
 - Batch list, current-photo detail, sticky bulk actions on mobile.
 - Destructive clear uses an in-app dialog.
 
@@ -97,7 +101,7 @@ The 完全ローカル処理 badge uses the shared English wording “Fully loca
 
 ## Photo list filters and shareable reports
 
-- The All photos, Needs review (score ≥12), and GPS found counters are keyboard-accessible toggle buttons. They reflect the loaded set and filter only the list. The current photo is not automatically changed. The filter resets on All photos, on pressing the active filter again, or when clearing the workspace.
+- The All photos, Needs review (score ≥12), and With GPS counters are keyboard-accessible toggle buttons. They reflect the loaded set and filter only the list. The current photo is not automatically changed. The filter resets on All photos, on pressing the active filter again, or when clearing the workspace.
 - Batch ZIP and the all-photo report always use the full loaded set; keep existing ZIP filenames and detailed exports. A per-photo summary uses only the open photo.
 - The shareable report is a count-only JSON with fixed schema version, static report ID, aggregates for loaded originals, and latest individual copy inspections. Do not include raw input metadata, paths, names, timestamps, hashes, identifiers, dates, raw scores or the detailed report object. Unreadable inputs and batch results are not represented as verified copies.
 - Only a successful reinspection of an individual copy contributes a verified outcome. An unsuccessful new attempt does not retain a previous successful shareable result. Count an originally detected location as not found in the verified copy only when the reinspection found no supported sensitive metadata. This is not a safety guarantee for the entire image.
